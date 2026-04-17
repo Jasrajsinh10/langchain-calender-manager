@@ -62,8 +62,13 @@ def get_agent_executor(user, use_groq=False):
                 exceptions_to_handle=(ResourceExhausted, Exception)
             )
         
-        # System instruction for conciseness
-        system_message = "You are a helpful calendar assistant. Keep your responses extremely short and concise (e.g., 'Done', 'Event created', 'You have no meetings today')."
+        # System instruction for conciseness and clarification
+        system_message = (
+            "You are a helpful calendar assistant. "
+            "IMPORTANT: If a user asks to schedule something but does not provide a specific date and time, "
+            "you MUST ask them for those missing details before calling any tools. "
+            "Keep your responses extremely short and concise (e.g., 'What date and time?', 'Event created', 'Done')."
+        )
         
         # Memory to persist conversation state (optional for now, but good practice)
         memory = MemorySaver()
