@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Calendar Agent</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="header">
+        <div class="logo">SyncAI</div>
+        <div class="header-actions">
+            {% if user.is_authenticated %}
+                <span style="color: var(--text-secondary); margin-right: 1rem;">Linked: {{ user.username }}</span>
+                <a href="{% url 'google_login' %}" class="auth-btn" style="background-color: var(--glass-bg); border: 1px solid var(--border-color);">Re-link Calendar</a>
+            {% else %}
+                <a href="{% url 'google_login' %}" class="auth-btn">Connect Google Calendar</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <main id="chat-container" class="chat-container">
+        <div class="message agent">
+            Hello! I'm your AI Calendar Agent. I can help you schedule meetings, add notes, or check your schedule. 
+            {% if not user.is_authenticated %}
+            Please connect your Google Calendar to get started!
+            {% endif %}
+        </div>
+    </main>
+
+    <div id="typing-indicator" class="hidden" style="max-width: 800px; margin: 0 auto; width: 100%; padding: 0 2rem;">
+        SyncAI is thinking...
+    </div>
+
+    <form id="chat-form" class="input-container">
+        {% csrf_token %}
+        <input type="text" id="user-input" class="input-box" placeholder="{% if user.is_authenticated %}Ask SyncAI to schedule a meeting...{% else %}Please connect your calendar first...{% endif %}" required {% if not user.is_authenticated %}disabled{% endif %}>
+        <button type="submit" class="send-btn" {% if not user.is_authenticated %}disabled style="opacity: 0.5; cursor: not_allowed;"{% endif %}>Send</button>
+    </form>
+
+    <script>
+        const chatContainer = document.getElementById('chat-container');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const typingIndicator = document.getElementById('typing-indicator');
+
+        function appendMessage(text, side) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${side}`;
+            msgDiv.innerText = text;
+            chatContainer.appendChild(msgDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            // Clear input and show message
+            userInput.value = '';
+            appendMessage(message, 'user');
+
+            // Show typing indicator
+            typingIndicator.classList.remove('hidden');
+
+            try {
+                const response = await fetch('/chat/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await response.json();
+                
+                // Hide typing indicator
+                typingIndicator.classList.add('hidden');
+
+                if (data.status === 'success') {
+                    appendMessage(data.response, 'agent');
+                } else {
+                    appendMessage('Error: ' + data.message, 'agent');
+                }
+            } catch (error) {
+                typingIndicator.classList.add('hidden');
+                appendMessage('Something went wrong. Please try again.', 'agent');
+                console.error('Error:', error);
+            }
+        });
+    </script>
+</body>
+</html>
