@@ -105,6 +105,7 @@ def chat_api(request):
             agent_response = run_agent(request.user, user_message, thread_id=thread_id)
             return JsonResponse({'status': 'success', 'response': agent_response})
         except Exception as e:
-            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+            print(f"Chat API Error: {str(e)}")
+            return JsonResponse({'status': 'error', 'message': 'unexpected error occured'}, status=500)
     
     return JsonResponse({'status': 'error', 'message': 'Invalid request method'}, status=400)

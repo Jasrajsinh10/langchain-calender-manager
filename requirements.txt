@@ -68,6 +68,7 @@ pydantic-settings==2.13.1
 pydantic_core==2.46.1
 pyparsing==3.3.2
 python-dotenv==1.2.2
+pytz==2026.1.post1
 PyYAML==6.0.3
 requests==2.33.1
 requests-oauthlib==2.0.0
